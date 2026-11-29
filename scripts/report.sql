@@ -5,7 +5,8 @@
 -- anybody wrote. Journal and group notes are counted, never read. Keep it
 -- that way: a report that names people is a different thing and needs asking.
 --
--- The period is the 14 days up to now; "prev" is the 14 days before that.
+-- The period starts at midnight Central 14 days ago and runs to now; "prev" is
+-- the 14 whole days before that.
 -- The two App Review demo accounts are left out of every account count.
 -- Cafe counts Square production orders only; sandbox orders are tests.
 -- Notifications count what went to the church, not admin review alerts.
@@ -13,7 +14,11 @@
 
 with
 p as (
-  select now() as e, now() - interval '14 days' as s, now() - interval '28 days' as ps
+  -- Whole days, Central time: from midnight 14 days ago to now. A re-run an
+  -- hour later counts the same things instead of losing what slid out.
+  select now() as e,
+         (date_trunc('day', now() at time zone 'America/Chicago') - interval '14 days') at time zone 'America/Chicago' as s,
+         (date_trunc('day', now() at time zone 'America/Chicago') - interval '28 days') at time zone 'America/Chicago' as ps
 ),
 u as (
   select id, created_at, last_sign_in_at from auth.users
