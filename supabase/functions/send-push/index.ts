@@ -431,9 +431,8 @@ function topicOpen(topic: string, ref: string | null): { v: string; id?: string 
 /* @@ guide-note:start */
 /* The new guide notice, worded for a glance at the lock screen. A greeting
    that fits the moment it lands (1pm Sunday, or 8am Monday), then the one
-   fact: the guide is live, and which sermon of which series it is. The series
-   title, never the sermon's working title, because the series is the name
-   the church actually uses on Sunday. */
+   fact: the guide for who preached, and when, is live. Never the sermon's
+   working title, which is still a guess until Tuesday. */
 function guideGreeting(now: Date): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', hour12: false,
@@ -445,15 +444,31 @@ function guideGreeting(now: Date): string {
   return 'Hi there!';
 }
 
-/* No "Part 1". A series' first week does not yet know it is a series: the
-   church may preach it once and stop, and "Part 1" promises a Part 2. The
-   number appears from the second guide on, once there is more than one. */
-function guideBody(seriesTitle: string | null, part: number | null): string {
-  const series = String(seriesTitle ?? '').trim();
-  if (!series) return 'This week’s guide is live in the app.';
-  return part && part > 1
-    ? `This week’s guide is live in the app: ${series}, Part ${part}.`
-    : `This week’s guide is live in the app: ${series}.`;
+/* The body names who preached and when, in the church's own words (November
+   29, 2026): "The sermon guide for Briana's sermon this morning is live in
+   the app". On the Sunday it is "this morning", on the Monday 8am send it is
+   "yesterday", and any later "on Sunday". No name, or no date, and it says
+   less rather than guessing. No full stop, as the church wrote it. */
+function guideWhen(preachedOn: string | null, now: Date): string | null {
+  if (!preachedOn || !/^\d{4}-\d{2}-\d{2}$/.test(preachedOn)) return null;
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+  const days = Math.round((Date.parse(today) - Date.parse(preachedOn)) / 86400000);
+  if (days === 0) return 'this morning';
+  if (days === 1) return 'yesterday';
+  return 'on Sunday';
+}
+
+function guideBody(preacherShort: string | null, preachedOn: string | null, now: Date): string {
+  const name = String(preacherShort ?? '').trim();
+  const when = guideWhen(preachedOn, now);
+  if (name) {
+    return `The sermon guide for ${name}’s sermon${when ? ' ' + when : ''} is live in the app`;
+  }
+  if (when === 'this morning') return 'The sermon guide for this morning’s sermon is live in the app';
+  if (when === 'yesterday') return 'The sermon guide for yesterday’s sermon is live in the app';
+  return 'This week’s sermon guide is live in the app';
 }
 /* @@ guide-note:end */
 
@@ -710,7 +725,7 @@ async function compose(
 
     let pending = admin
       .from('guides')
-      .select('id, series_id, preached_on, created_at')
+      .select('id, series_id, preached_on, preacher_short, created_at')
       .eq('published', true)
       .is('push_announced_at', null)
       .gt('created_at', since);
@@ -723,33 +738,10 @@ async function compose(
     const guide = guides?.[0];
     if (!guide) return null;
 
-    let seriesTitle: string | null = null;
-    let part: number | null = null;
-    if (guide.series_id) {
-      const { data: series } = await admin
-        .from('series')
-        .select('title')
-        .eq('id', guide.series_id)
-        .maybeSingle();
-      seriesTitle = series?.title ?? null;
-
-      // Which sermon of the series this is, counted the way 0055 counts it
-      // for the reading plan: distinct published Sundays up to this one.
-      if (guide.preached_on) {
-        const { data: sundays } = await admin
-          .from('guides')
-          .select('preached_on')
-          .eq('series_id', guide.series_id)
-          .eq('published', true)
-          .not('preached_on', 'is', null)
-          .lte('preached_on', guide.preached_on);
-        part = new Set((sundays ?? []).map((r) => r.preached_on)).size || null;
-      }
-    }
-
+    const now = new Date();
     return {
-      title: guideGreeting(new Date()),
-      body: guideBody(seriesTitle, part),
+      title: guideGreeting(now),
+      body: guideBody(guide.preacher_short ?? null, guide.preached_on ?? null, now),
       guideIds: guides!.map((g) => g.id as string),
       // The guide the words are about, the newest of the ones going out.
       open: { v: 'guide', id: String(guide.id) },

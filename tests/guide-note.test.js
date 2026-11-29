@@ -1,7 +1,7 @@
 /* ===========================================================================
-   What the new guide notification says. Pins one rule: a series' first guide
-   carries no "Part 1", because a first week may turn out to be the only one.
-   From the second guide on the part number appears.
+   What the new guide notification says. Pins the church's wording from
+   November 29, 2026, "The sermon guide for Briana's sermon this morning is
+   live in the app", and how it reads on a Monday send.
 
    Reads the wording fenced between @@ guide-note:start and @@ guide-note:end
    in send-push, the same way tests/approval-notify.test.js reads its block.
@@ -37,14 +37,33 @@ const ctx = {};
 vm.runInNewContext(stripTypeScriptTypes(source.slice(start, end)) +
   '\nthis.guideBody = guideBody; this.guideGreeting = guideGreeting;', ctx);
 
-ok('first guide of a series has no part number',
-  ctx.guideBody('Crazy Faith', 1), 'This week’s guide is live in the app: Crazy Faith.');
-ok('second guide shows Part 2',
-  ctx.guideBody('Crazy Faith', 2), 'This week’s guide is live in the app: Crazy Faith, Part 2.');
-ok('unknown part, series name only',
-  ctx.guideBody('Family', null), 'This week’s guide is live in the app: Family.');
-ok('no series',
-  ctx.guideBody(null, 3), 'This week’s guide is live in the app.');
+const sun = new Date('2026-11-29T19:30:00Z');   // 1:30pm Sunday, Chicago
+const mon = new Date('2026-11-30T14:00:00Z');   // 8am Monday, Chicago
+ok('Sunday send, the church\'s own words',
+  ctx.guideBody('Briana', '2026-11-29', sun),
+  'The sermon guide for Briana’s sermon this morning is live in the app');
+ok('Monday 8am send says yesterday',
+  ctx.guideBody('Stephen', '2026-11-29', mon),
+  'The sermon guide for Stephen’s sermon yesterday is live in the app');
+ok('later than Monday says on Sunday',
+  ctx.guideBody('Stephen', '2026-11-22', mon),
+  'The sermon guide for Stephen’s sermon on Sunday is live in the app');
+ok('Sunday late at night is still Sunday in Chicago',
+  ctx.guideBody('Briana', '2026-11-29', new Date('2026-11-30T05:30:00Z')),
+  'The sermon guide for Briana’s sermon this morning is live in the app');
+ok('no preacher',
+  ctx.guideBody(null, '2026-11-29', sun),
+  'The sermon guide for this morning’s sermon is live in the app');
+ok('no preacher, no date',
+  ctx.guideBody('', null, sun),
+  'This week’s sermon guide is live in the app');
+ok('no date, name only',
+  ctx.guideBody('Briana', null, sun),
+  'The sermon guide for Briana’s sermon is live in the app');
+ok('never the working title or the series',
+  /Working Title|Advent|Part/.test(ctx.guideBody('Briana', '2026-11-29', sun)), false);
+ok('Monday morning greeting',
+  ctx.guideGreeting(mon), 'Good morning!');
 ok('Sunday greeting',
   ctx.guideGreeting(new Date('2026-11-15T20:00:00Z')), 'Happy Sunday!');
 
