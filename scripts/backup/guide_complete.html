@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Template for /backup. Filled by scripts/backup/render_pdf.js. --><html><head><meta charset="utf-8"><title>Complete Backup - {{DATE}}</title>
+<style>
+@page{size:Letter;margin:0.48in 0.6in}
+body{font-family:Helvetica,Arial,sans-serif;font-size:10pt;line-height:1.35;color:#1d1d1f}
+h1{font-size:19pt;margin:0 0 2px} .sub{color:#555;margin:0 0 10px}
+h2{font-size:12.5pt;margin:14px 0 5px;padding-bottom:2px;border-bottom:1.5px solid #c96442;break-after:avoid}
+p{margin:3px 0 6px} ul,ol{margin:3px 0 6px;padding-left:20px} li{margin:3px 0}
+code{font-family:Menlo,Consolas,monospace;font-size:9.3pt;background:#f2f0ec;padding:0 3px;border-radius:3px}
+table{border-collapse:collapse;width:100%;margin:4px 0 6px}
+td,th{border:1px solid #d8d4cc;padding:5px 7px;vertical-align:top;text-align:left} th{background:#f2f0ec}
+.box{background:#fbf3ee;border-left:4px solid #c96442;padding:7px 11px;margin:7px 0}
+.warn{background:#fff6e0;border-left:4px solid #d9a400;padding:7px 11px;margin:7px 0}
+.pb{break-before:page}
+</style></head><body>
+<h1>Complete Backup - {{DATE}}</h1>
+<p class="sub">Everything behind the Home Church app in one place: your Claude Code setup, your GitHub projects, and all the Supabase data.</p>
+
+<div class="box"><b>The easy way to restore anything:</b> open Claude Code, point it at this backup, and say:<br>
+<b>"Restore my Claude Code setup from this backup"</b> for your Claude setup, or<br>
+<b>"Restore everything from this backup"</b> for the projects and the database too.<br>
+Claude reads this guide and the "Read me" files in each folder, and does the steps below for you.</div>
+
+<div class="warn"><b>Keep this private.</b> Folder 3 holds members' emails, journal entries, prayer requests, contact messages and cafe orders. Store it somewhere only you can open (for example a locked folder or your own iCloud Drive). Never share it, and never put it in a GitHub repo.</div>
+
+<h2>What's inside</h2>
+<table>
+<tr><th style="width:27%">Folder</th><th>What it is</th></tr>
+<tr><td><b>1 - Claude Code setup</b></td><td>Your instructions for Claude (<code>CLAUDE.md</code>), all your slash commands, Claude's memory notes, settings and connector list. It has its own 2-page guide inside.</td></tr>
+<tr><td><b>2 - GitHub repos</b></td><td>One file per project: {{REPO_LIST}}. Each holds the whole project with its full history. Think of it as the entire repo zipped into one file.</td></tr>
+<tr><td><b>3 - Supabase</b></td><td>
+<b>Database:</b> all {{TABLES}} tables (guides, podcasts, events, announcements, groups, journals, cafe and the rest), every row. Each table comes twice: a file for restoring, and a spreadsheet you can open on your phone.<br>
+<b>Accounts:</b> all {{ACCOUNTS}} member accounts (email and dates, no passwords).<br>
+<b>Uploaded files:</b> all {{FILES}} pictures and audio files.<br>
+Plus the {{JOBS}} timed jobs and the list of database setup changes.</td></tr>
+</table>
+
+<h2>Secrets you'll need to re-enter</h2>
+<p>No passwords or keys are in this backup. That's deliberate: a backup file can get lost or copied. After a restore, you'll need to type these in again:</p>
+<ul>
+<li><b>Supabase Edge Function secrets</b>, about {{FUNCTION_SECRETS}} keys and passwords: Apple and Android push, Gmail, the newsletter inbox, Square (cafe), Resend, Gemini, Groq, HomeKids Drive, YouVersion and a few more.</li>
+<li><b>{{VAULT_SECRETS}} shared passwords inside the database</b> (its "Vault"). These are random, so new random ones work fine.</li>
+<li><b>Claude Code cloud environment:</b> <code>GOOGLE_SHEETS_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>.</li>
+<li><b>Connector sign-ins</b> on claude.ai: Supabase and Flodesk.</li>
+</ul>
+<p>The full list with every name is in <i>3 - Supabase / Secrets to re-enter.txt</i>. Keep the values in your password manager.</p>
+
+<h2>Keep it fresh</h2>
+<p>This is a snapshot of {{DATE}}. New sign-ups, guides and orders after today aren't in it. Making a new one every month or so is a good habit; Claude Code can do it on a schedule.</p>
+<h2 class="pb">How to restore, step by step</h2>
+<p>Most of this needs a computer, or Claude Code doing it for you. You only need these steps if something is actually lost; day to day, GitHub and Supabase keep running as normal.</p>
+
+<p><b>A. Claude Code setup</b>: follow the guide inside folder 1.</p>
+
+<p><b>B. A GitHub project</b> (only if a repo was deleted or lost)</p>
+<ol>
+<li>On GitHub, create a new empty repo with the same name.</li>
+<li>Ask Claude Code: "Push everything in <i>home-church.bundle</i> to this new repo." That brings back every branch and the full history.</li>
+<li>For home-church, turn GitHub Pages back on in the repo's settings, because the web app and video player are served from it.</li>
+</ol>
+
+<p><b>C. Supabase</b> (only if data or the whole project was lost)</p>
+<ol>
+<li><b>Lost some rows</b> (for example, a guide was deleted by mistake): open that table's spreadsheet in <i>3 - Supabase / Database</i>, find the row, and ask Claude to put it back.</li>
+<li><b>Lost the whole project</b>: make a new Supabase project. Then ask Claude Code to, in order:
+  <ul>
+  <li>run the setup files from home-church's <code>supabase/migrations</code> folder (this rebuilds the tables, rules and functions),</li>
+  <li>load the accounts, then the {{TABLES}} tables,</li>
+  <li>re-upload the files into the {{BUCKETS}} storage folders,</li>
+  <li>deploy the Edge Functions from <code>supabase/functions</code>,</li>
+  <li>re-create the {{JOBS}} timed jobs.</li>
+  </ul>
+  Then enter the secrets (see the list), and point the app at the new project.</li>
+<li><b>About members' passwords:</b> Supabase never hands out passwords. After a move to a new project, each member taps "Forgot password" once to set a new one. Their journals, groups and everything else come back.</li>
+</ol>
+
+<h2>What's not in this backup</h2>
+<ul>
+<li>Your laptop's personal Claude Code folder (it wasn't connected).</li>
+<li>GitHub website extras: pull request comments, issues, repo settings.</li>
+<li>Live sign-in sessions and the database's stored secret values (left out on purpose).</li>
+<li>Supabase dashboard settings (sign-in email templates, allowed sign-in links, plan). Worth a screenshot or two.</li>{{EXTRA_NOT_INCLUDED}}
+</ul>
+
+<h2>Checks already done</h2>
+<ul>
+<li>Every table's row count matched Supabase exactly; all {{ACCOUNTS}} accounts and {{FILES}} files are here.</li>
+<li>Both repo files were test-restored: every branch and every commit came back.</li>
+<li>Everything was searched for passwords and keys. The only key-like items are ones built into the public app on purpose (the Supabase "publishable" key and Firebase's app key), plus phone notification addresses, which a restored app needs.</li>
+<li>Nothing in GitHub or Supabase was changed while making this.</li>{{EXTRA_CHECKS}}
+</ul>
+
+</body></html>

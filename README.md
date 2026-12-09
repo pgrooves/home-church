@@ -576,6 +576,7 @@ commands drive the rest:
 | `/new-video` | A YouTube link to `app_settings.home_featured_video`, the frame under the greeting on Home |
 | `/edit-content` | Plain language fix to any row, current versus proposed, writes after you confirm |
 | `/new-content-type` | Scaffolds another content type, table and command |
+| `/backup` | Read only. One zip with the Claude Code setup, every branch of the repos and all the Supabase data, with a plain-language guide inside. Scripts in `scripts/backup/` |
 
 There are two ways they reach the project, and **`supabase/ACCESS.md`** is the
 one place that says which to use. On a machine with `.env`, they shell out to

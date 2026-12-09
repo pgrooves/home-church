@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- Template for /backup. Filled by scripts/backup/render_pdf.js. --><html><head><meta charset="utf-8"><title>Claude Code Backup - {{DATE}}</title>
+<style>
+@page{size:Letter;margin:0.5in 0.6in}
+body{font-family:Helvetica,Arial,sans-serif;font-size:10pt;line-height:1.34;color:#1d1d1f}
+h1{font-size:18pt;margin:0 0 2px}
+.sub{color:#555;margin:0 0 10px}
+h2{font-size:12pt;margin:13px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #c96442}
+p{margin:3px 0 5px} ul,ol{margin:3px 0 5px;padding-left:20px} li{margin:2px 0}
+code{font-family:Menlo,Consolas,monospace;font-size:9.2pt;background:#f2f0ec;padding:0 3px;border-radius:3px}
+table{border-collapse:collapse;width:100%;margin:4px 0 6px}
+td,th{border:1px solid #d8d4cc;padding:4px 6px;vertical-align:top;text-align:left}
+th{background:#f2f0ec}
+.box{background:#fbf3ee;border-left:4px solid #c96442;padding:6px 10px;margin:6px 0}
+.page2{break-before:page}
+</style></head><body>
+<h1>Claude Code Backup - {{DATE}}</h1>
+<p class="sub">Your Claude Code setup for {{PROJECTS}}, packed so you can rebuild it on another computer or account.</p>
+
+<div class="box"><b>Quickest way back:</b> Open Claude Code, point it at this backup, and say:<br>
+<b>"Restore my Claude Code setup from this backup"</b></div>
+
+<h2>What's in each folder</h2>
+<table>
+<tr><th style="width:30%">Folder</th><th>What it holds</th></tr>
+{{ROW_USER}}
+{{ROWS_PROJECTS}}
+{{ROW_CONNECTORS}}
+</table>
+<p>Names starting with a dot (<code>.claude</code>, <code>.mcp.json</code>) are hidden on a Mac. In Finder, press <b>Cmd + Shift + .</b> to show them.</p>
+
+<h2>What was only in one place</h2>
+{{SAFE_IN_GITHUB}}
+<p><b>Not in GitHub, so this backup matters most for these:</b></p>
+<ul>
+{{LOCAL_ONLY}}
+</ul>
+
+<h2>Secrets you'll need to re-enter</h2>
+{{SECRETS_INTRO}}
+<table>
+<tr><th style="width:42%">What</th><th>Where it goes</th></tr>
+{{SECRETS_ROWS}}
+</table>
+
+
+<h2 style="break-before:page">How to restore, step by step</h2>
+<ol>
+{{RESTORE_PROJECT_FILES}}
+{{RESTORE_MEMORY}}
+{{RESTORE_CLOUD_ENV}}
+{{RESTORE_CONNECTORS}}
+<li><b>Skills.</b> Nothing to do. The built-in skills come with your account; your own commands come back with the project files.</li>
+</ol>
+
+<h2>Check these yourself</h2>
+<ul>
+{{CHECK_YOURSELF}}
+</ul>
+
+<h2>Good to know</h2>
+<ul>
+<li>Each copied file is exactly as it was; nothing was reworded.</li>
+<li>Files ending in <code>.env</code> were skipped entirely.</li>
+<li>A few header lines at the top of each memory note (<code>repo_key</code>, <code>saved_on</code>, …) were written by Claude's memory system. They're harmless; a new account writes its own.</li>
+</ul>
+</body></html>
